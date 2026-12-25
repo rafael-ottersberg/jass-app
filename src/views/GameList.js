@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
@@ -35,6 +35,7 @@ const PARTICIPANT_STATUS_LABEL = {
 
 export default function GameList() {
   const auth = useAuth();
+  const navigate = useNavigate();
   const [games, setGames] = useState([]);
   const [inviteLink, setInviteLink] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -95,6 +96,16 @@ export default function GameList() {
       fetchGames();
     } catch (err) {
       setError(err.response?.data?.message || 'Aktion fehlgeschlagen');
+    }
+  };
+
+  const requestRematch = async (gameId) => {
+    setError(null);
+    try {
+      const response = await apiClient.post(`/games/${gameId}/rematch`);
+      navigate(`/games/${response.data.id}`);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Revanche fehlgeschlagen');
     }
   };
 
@@ -219,6 +230,12 @@ export default function GameList() {
                       <Button size="small" color="error" onClick={() => abandonGame(game.id)}>Aufgeben</Button>
                     </>
                   ) : null}
+                  <RematchButton
+                    game={game}
+                    rematch={games.find((other) => other.id === game.rematchGameId)}
+                    username={auth.username}
+                    onRematch={requestRematch}
+                  />
                   {game.status !== 'active' && game.isCreator ? (
                     <Button size="small" color="error" onClick={() => deleteGame(game.id)}>Löschen</Button>
                   ) : null}
@@ -229,5 +246,28 @@ export default function GameList() {
         </Stack>
       </Box>
     </Container>
+  );
+}
+
+// Only won or lost games can be replayed. Once the Revanche is played, its own
+// card offers the next one.
+function RematchButton({ game, rematch, username, onRematch }) {
+  if (!game.result || rematch?.status === 'finished') {
+    return null;
+  }
+
+  const isOpen = rematch?.status === 'lobby' || rematch?.status === 'active';
+  if (!isOpen) {
+    return <Button size="small" onClick={() => onRematch(game.id)}>Revanche</Button>;
+  }
+
+  if (rematch.status === 'active' || game.rematchAcceptedBy.includes(username)) {
+    return <Button size="small" component={Link} to={`/games/${rematch.id}`}>Zur Revanche</Button>;
+  }
+
+  return (
+    <Button size="small" onClick={() => onRematch(game.id)}>
+      Revanche annehmen ({game.rematchAcceptedBy.join(', ')})
+    </Button>
   );
 }
