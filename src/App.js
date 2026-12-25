@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import './App.css';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import Login from './views/Login';
@@ -13,14 +13,26 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/" element={<RequireAuth><GameList /></RequireAuth>} />
-          <Route path="/games/new" element={<RequireAuth><StartGame /></RequireAuth>} />
+          <Route element={<ScrollablePage />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/" element={<RequireAuth><GameList /></RequireAuth>} />
+            <Route path="/games/new" element={<RequireAuth><StartGame /></RequireAuth>} />
+          </Route>
           <Route path="/games/:gameId" element={<RequireAuth><GamePlay /></RequireAuth>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+  );
+}
+
+// index.css locks page scrolling so that dragging cards never moves the game
+// view. All other pages can be longer than the screen and scroll in here.
+function ScrollablePage() {
+  return (
+    <div className="scrollable-page">
+      <Outlet />
+    </div>
   );
 }
 

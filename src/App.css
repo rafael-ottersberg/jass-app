@@ -36,3 +36,13 @@ p {
   margin-right: 2em;
   order: 2;
 }
+
+.scrollable-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding-bottom: 32px;
+}
